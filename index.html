@@ -137,6 +137,14 @@ footer{text-align:center;margin-top:28px;font-size:11px;line-height:1.9;color:va
 <section class="panel" aria-labelledby="formTitle">
 <h2 id="formTitle">基础模式</h2>
 <div class="field">
+<label for="converterSelect">转换容器</label>
+<select class="control" id="converterSelect">
+<option value="original">原版 subconverter（稳定版）</option>
+<option value="extended">SubConverter-Extended v1.16.0（测试版）</option>
+</select>
+<p class="template-help" id="converterHelp" aria-live="polite">兼容性最成熟，推荐日常使用。</p>
+</div>
+<div class="field">
 <label for="sub">订阅地址</label>
 <input class="control" id="sub" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴你的机场订阅链接">
 </div>
@@ -305,7 +313,10 @@ ACL4SSR Panel · Community project<br>
 <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
 <script>
 const $=id=>document.getElementById(id);
-const converter='https://convert.mystnn.ccwu.cc/sub';
+const converterOptions={
+original:{url:'https://subc.mystnn.ccwu.cc/sub',help:'兼容性最成熟，推荐日常使用。'},
+extended:{url:'https://subce.mystnn.ccwu.cc/sub',help:'基于 subconverter 扩展，支持更多 Mihomo 与新协议功能。'}
+};
 const apiBase=location.origin+'/api';
 let toastTimer;
 let currentUser=null;
@@ -322,6 +333,16 @@ const templateDescriptions={
 function updateTemplateHelp(){
 const selected=$('config').value;
 $('templateHelp').textContent=templateDescriptions[selected]??'当前模板暂无说明。';
+}
+
+function updateConverterHelp(){
+const selected=converterOptions[$('converterSelect').value]??converterOptions.original;
+$('converterHelp').textContent=selected.help;
+localStorage.setItem('acl4ssr-converter', $('converterSelect').value);
+}
+
+function getConverter(){
+return (converterOptions[$('converterSelect').value]??converterOptions.original).url;
 }
 
 function notify(s){
@@ -572,6 +593,10 @@ notify(error.message);
 
 $('config').addEventListener('change',updateTemplateHelp);
 updateTemplateHelp();
+const savedConverter=localStorage.getItem('acl4ssr-converter');
+if(savedConverter&&converterOptions[savedConverter])$('converterSelect').value=savedConverter;
+$('converterSelect').addEventListener('change',updateConverterHelp);
+updateConverterHelp();
 
 $('authOpen').addEventListener('click',()=>currentUser?loadPersonalCenter():openAuth());
 $('authCancel').addEventListener('click',closeAuth);
@@ -743,7 +768,7 @@ p.set(key,value);
 }
 }
 }
-$('output').textContent=converter+'?'+p.toString();
+$('output').textContent=getConverter()+'?'+p.toString();
 $('result').classList.add('show');
 $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
 notify('转换链接已生成');
