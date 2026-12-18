@@ -31,7 +31,7 @@ function validateServiceUrl(key, value) {
     }
 
     if (key === "converter_url") {
-      if (parsed.hostname.toLowerCase() !== "convert.mystnn.ccwu.cc") return null;
+      if (!["subc.mystnn.ccwu.cc", "subce.mystnn.ccwu.cc"].includes(parsed.hostname.toLowerCase())) return null;
       if (parsed.pathname !== "/sub") return null;
       parsed.search = "";
       parsed.hash = "";
@@ -305,7 +305,7 @@ export async function onRequest({ request, env }) {
             return json({
               error: key === "rules_base_url"
                 ? "规则服务地址无效，必须使用 https://rules.mystnn.ccwu.cc"
-                : "转换服务地址无效，必须使用 https://convert.mystnn.ccwu.cc/sub"
+                : "转换服务地址无效，必须使用 https://subc.mystnn.ccwu.cc/sub 或 https://subce.mystnn.ccwu.cc/sub"
             }, 400);
           }
 
