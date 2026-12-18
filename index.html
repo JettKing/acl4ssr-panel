@@ -139,10 +139,10 @@ footer{text-align:center;margin-top:28px;font-size:11px;line-height:1.9;color:va
 <div class="field">
 <label for="converterSelect">转换容器</label>
 <select class="control" id="converterSelect">
-<option value="original">原版 subconverter（稳定版）</option>
-<option value="extended">SubConverter-Extended v1.16.0（测试版）</option>
+<option value="original">SubConverter 官方版（推荐）</option>
+<option value="extended">SubConverter Extended（扩展版）</option>
 </select>
-<p class="template-help" id="converterHelp" aria-live="polite">兼容性最成熟，推荐日常使用。</p>
+<p class="template-help" id="converterHelp" aria-live="polite">官方原版，适合日常使用。</p>
 </div>
 <div class="field">
 <label for="sub">订阅地址</label>
@@ -314,8 +314,8 @@ ACL4SSR Panel · Community project<br>
 <script>
 const $=id=>document.getElementById(id);
 const converterOptions={
-original:{url:'https://subc.mystnn.ccwu.cc/sub',help:'兼容性最成熟，推荐日常使用。'},
-extended:{url:'https://subce.mystnn.ccwu.cc/sub',help:'基于 subconverter 扩展，支持更多 Mihomo 与新协议功能。'}
+original:{url:'https://subc.mystnn.ccwu.cc/sub',help:'官方原版，适合日常使用。'},
+extended:{url:'https://subce.mystnn.ccwu.cc/sub',help:'扩展版本，支持更多 Mihomo 与新协议功能。'}
 };
 const apiBase=location.origin+'/api';
 let toastTimer;
