@@ -1,0 +1,783 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e9edf4">
+<meta name="color-scheme" content="light">
+<title>ACL4SSR · 订阅转换</title>
+<style>
+:root{color-scheme:light;--bg:#e9edf4;--surface:#e9edf4;--ink:#303b4d;--muted:#8994a5;--blue:#557fe8;--s1:#c8ced8;--s2:#fff;--good:#38a879}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);background:var(--bg);transition:.2s}
+body.modal-open{overflow:hidden}
+button,input,select,textarea{font:inherit}
+button{-webkit-tap-highlight-color:transparent}
+.page{width:min(720px,100%);margin:auto;padding:clamp(22px,5vw,42px) 16px calc(34px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;margin:0 2px 46px;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:800;letter-spacing:-.04em}
+.mark{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;color:var(--blue);background:var(--surface);box-shadow:7px 7px 14px var(--s1),-7px -7px 14px var(--s2)}
+.brand small{font-weight:450;color:var(--muted)}
+.topright{display:flex;align-items:center;gap:10px}
+.hero{text-align:center;margin-bottom:28px}
+.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--blue);font-weight:850}
+h1{font-size:clamp(34px,8vw,48px);letter-spacing:-.06em;margin:12px 0 10px}
+.subtitle{font-size:14px;color:var(--muted);line-height:1.85;margin:0}
+.panel{padding:clamp(22px,5vw,38px);border-radius:28px;background:var(--surface);box-shadow:12px 12px 28px var(--s1),-12px -12px 28px var(--s2)}
+h2{font-size:15px;margin:0 0 24px;font-weight:780}
+h2:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin:0 12px 1px 0;box-shadow:0 0 0 5px #557fe822}
+.field{margin-bottom:22px;min-width:0}
+label{display:block;font-size:12px;font-weight:750;color:var(--muted);margin:0 0 10px 4px}
+.control{display:block;width:100%;min-width:0;min-height:52px;border:1px solid transparent;border-radius:16px;padding:15px 16px;background:var(--surface);color:var(--ink);outline:none;box-shadow:inset 5px 5px 10px var(--s1),inset -5px -5px 10px var(--s2);transition:.2s;appearance:none}
+select.control{padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238994a5' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
+.control:focus-visible{border-color:var(--blue);box-shadow:inset 3px 3px 7px var(--s1),inset -3px -3px 7px var(--s2),0 0 0 3px #557fe833}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+.help{font-size:11px;color:var(--muted);line-height:1.75;margin:8px 4px 0}
+.template-help{font-size:11px;color:var(--muted);line-height:1.7;margin:9px 4px 0;min-height:19px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.actions{display:flex;gap:14px;margin-top:28px}
+.btn{min-height:50px;border:0;border-radius:15px;padding:14px 20px;font-weight:780;cursor:pointer;touch-action:manipulation;transition:transform .15s,filter .2s}
+.btn:active{transform:translateY(2px);filter:brightness(.97)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.primary{flex:1;color:white;background:linear-gradient(145deg,#648cf0,#4770d7);box-shadow:6px 6px 13px var(--s1),-5px -5px 12px var(--s2)}
+.secondary{color:var(--ink);background:var(--surface);box-shadow:6px 6px 13px var(--s1),-6px -6px 13px var(--s2)}
+.result{display:none;margin-top:24px;padding:18px;border-radius:20px;background:var(--surface);box-shadow:inset 5px 5px 10px var(--s1),inset -5px -5px 10px var(--s2)}
+.result.show{display:block;animation:up .2s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.resulttop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;font-size:13px;font-weight:750}
+.copy{min-height:38px;padding:9px 13px;font-size:12px;white-space:nowrap}
+.output{padding:14px;border-radius:13px;overflow-wrap:anywhere;word-break:break-word;font-size:12px;line-height:1.75;background:var(--surface);box-shadow:inset 4px 4px 8px var(--s1),inset -4px -4px 8px var(--s2);user-select:all}
+.status{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:24px;font-size:11px;color:var(--muted);text-align:center}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px #38a87922}
+footer{text-align:center;margin-top:28px;font-size:11px;line-height:1.9;color:var(--muted)}
+.toast{position:fixed;z-index:20;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,14px);opacity:0;pointer-events:none;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:30px;background:#354156;color:white;font-size:12px;transition:.2s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.account{display:none}
+.authbtn{border:0;border-radius:12px;padding:10px 13px;background:var(--surface);color:var(--blue);font-size:11px;font-weight:800;box-shadow:5px 5px 10px var(--s1),-5px -5px 10px var(--s2);cursor:pointer;white-space:nowrap}
+.quota{margin-top:20px;text-align:center;font-size:11px;color:var(--muted);line-height:1.8}
+.modal,.accountModal{display:none;position:fixed;inset:0;background:#202a3b66;align-items:center;justify-content:center}
+.modal{z-index:15;padding:20px}
+.modal.show,.accountModal.show{display:flex}
+.modalbox{width:min(420px,100%);max-height:90dvh;overflow:auto;padding:24px;border-radius:24px;background:var(--bg);box-shadow:12px 12px 28px #0002}
+.modalbox h3{margin:0 0 8px;font-size:19px}
+.modalbox p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 16px}
+.modalbox .control{margin:12px 0}
+.modalactions{display:flex;gap:10px;margin-top:16px}
+.modalactions .btn{flex:1}
+.linkbtn{display:block;margin:12px auto 0;border:0;background:none;color:var(--blue);font-size:12px;font-weight:750;padding:8px;cursor:pointer}
+.modebuttons{display:flex;gap:8px;margin:14px 0}
+.modebuttons .btn{flex:1;padding:10px;font-size:12px}
+.modebuttons .selected{color:var(--blue);outline:1px solid var(--blue)}
+.remember{display:flex;align-items:center;gap:8px;margin:14px 4px;color:var(--muted);font-size:12px}
+.remember input{width:16px;height:16px;accent-color:var(--blue)}
+.codeRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0}
+.codeRow .control{width:100%;min-width:0;margin:12px 0}
+.codeRow .btn{width:auto;min-width:104px;flex:none;white-space:nowrap;padding:10px 12px;font-size:12px}
+
+/* 个人中心：弹窗固定在可视区域内，内容仅在弹窗内部滚动 */
+.accountModal{z-index:16;position:fixed;inset:0;width:100%;height:100%;height:100dvh;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));overflow:hidden;overscroll-behavior:none}
+.accountbox{position:relative;width:min(520px,100%);height:auto;max-height:100%;min-height:0;margin:auto;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:22px;padding-bottom:calc(22px + env(safe-area-inset-bottom));border-radius:24px;background:var(--bg);box-shadow:12px 12px 28px #0002}
+.accounthead{position:absolute;top:10px;right:16px;z-index:2;display:flex;justify-content:flex-end;align-items:center;margin:0}
+.accountclose{border:0;background:transparent;color:var(--muted);font-size:28px;cursor:pointer;flex-shrink:0}
+.accountcard{padding:16px;border-radius:16px;background:var(--surface);box-shadow:inset 4px 4px 8px var(--s1),inset -4px -4px 8px var(--s2);margin-bottom:20px}
+.accountcard strong{display:block;overflow-wrap:anywhere;margin:7px 0}
+.accountmuted{font-size:11px;color:var(--muted);line-height:1.7}
+.accountsection{font-size:13px;font-weight:800;margin:18px 0 12px}
+.accountbox label{margin-top:12px}
+.accountbox .btn{width:100%;margin-top:12px}
+.historyitem{padding:12px 2px;border-bottom:1px solid #8994a533;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.historyitem:last-child{border-bottom:0}
+.historymeta{color:var(--muted);font-size:10px}
+
+/* 进阶转换选项 */
+.advanced-toggle{width:100%;margin:2px 0 18px;text-align:left}
+.advanced-panel{display:none;padding:18px;margin:0 0 20px;border-radius:18px;background:var(--surface);box-shadow:inset 4px 4px 8px var(--s1),inset -4px -4px 8px var(--s2)}
+.advanced-panel.show{display:block}
+.advanced-title{font-size:13px;font-weight:800;margin:0 0 16px}
+.checkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.checkitem{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:12px;font-weight:600}
+.checkitem input{width:16px;height:16px;accent-color:var(--blue);flex:none}
+.advanced-panel .field{margin-bottom:15px}
+.advanced-panel .control{min-height:44px;padding:12px 14px}
+.advanced-bottom{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.advanced-bottom .btn{flex:1;min-width:130px;font-size:12px}
+@media(max-width:560px){
+.page{padding:22px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{margin-bottom:38px}
+.panel{padding:23px 18px;border-radius:24px}
+.subtitle{font-size:13px}
+.two{grid-template-columns:1fr;gap:0}
+.actions{flex-direction:column;gap:12px}
+.btn{width:100%;min-height:52px}
+.result{padding:15px}
+.codeRow .btn{width:auto;min-width:104px;min-height:52px}
+.accountbox{padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.accounthead{top:7px;right:12px}
+.checkgrid{grid-template-columns:1fr 1fr}
+.advanced-panel{padding:15px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top">
+<div class="brand"><span class="mark">A</span><span>ACL4SSR <small>PANEL</small></span></div>
+<div class="topright">
+<div class="account" id="accountInfo"></div>
+<button class="authbtn" id="authOpen" type="button">登录 / 注册</button>
+</div>
+</header>
+<section class="hero">
+<div class="eyebrow">ACL4SSR SUBSCRIPTION TOOL</div>
+<h1>订阅转换</h1>
+</section>
+<section class="panel" aria-labelledby="formTitle">
+<h2 id="formTitle">基础模式</h2>
+<div class="field">
+<label for="sub">订阅地址</label>
+<input class="control" id="sub" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴你的机场订阅链接">
+</div>
+<div class="two">
+<div class="field">
+<label for="target">客户端类型</label>
+<select class="control" id="target">
+<option value="loon">Loon</option>
+<option value="clash">Clash</option>
+<option value="surge">Surge</option>
+<option value="v2ray">V2Ray</option>
+<option value="mellow">Mellow</option>
+<option value="trojan">Trojan</option>
+<option value="singbox">sing-box</option>
+<option value="surfboard">Surfboard</option>
+<option value="quanx">Quantumult X</option>
+<option value="ss">Shadowsocks</option>
+<option value="ssr">ShadowsocksR</option>
+</select>
+</div>
+<div class="field">
+<label for="config">规则模板</label>
+<select class="control" id="config">
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online.ini">ACL4SSR 标准版</option>
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Full.ini">ACL4SSR 完整版</option>
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Mini.ini">ACL4SSR 精简版</option>
+<option value="">不使用自定义模板</option>
+</select>
+<p class="template-help" id="templateHelp" aria-live="polite">日常使用推荐，规则较为均衡。</p>
+</div>
+</div>
+
+<div class="field" style="margin-bottom:14px">
+<button class="btn secondary advanced-toggle" id="advancedToggle" type="button" aria-expanded="false">＋ 进阶模式</button>
+<div class="advanced-panel" id="advancedPanel">
+<div class="advanced-title">节点筛选</div>
+<div class="field">
+<label for="includeRemarks">仅保留匹配的节点（支持正则表达式）</label>
+<input class="control" id="includeRemarks" placeholder="例如：香港|日本|美国">
+</div>
+<div class="field">
+<label for="excludeRemarks">排除匹配的节点（支持正则表达式）</label>
+<input class="control" id="excludeRemarks" placeholder="例如：过期|剩余流量">
+</div>
+<div class="field">
+<label for="filename">输出文件名（可选）</label>
+<input class="control" id="filename" placeholder="例如：我的订阅">
+</div>
+<div class="advanced-title">转换选项</div>
+<div class="checkgrid">
+<label class="checkitem"><input type="checkbox" id="sort"> 排序节点</label>
+<label class="checkitem"><input type="checkbox" id="expand" checked> 展开规则</label>
+<label class="checkitem"><input type="checkbox" id="udp"> 启用 UDP</label>
+<label class="checkitem"><input type="checkbox" id="insert" checked> 插入模板附加节点</label>
+<label class="checkitem"><input type="checkbox" id="fdn" checked> 过滤不支持的节点</label>
+<label class="checkitem"><input type="checkbox" id="emoji" checked> Emoji 节点名称</label>
+<label class="checkitem"><input type="checkbox" id="scv"> 关闭 TLS 证书检查</label>
+<label class="checkitem"><input type="checkbox" id="nodeList"> 输出为 Node List</label>
+<label class="checkitem"><input type="checkbox" id="newName"> Clash 新版组名称字段</label>
+<label class="checkitem"><input type="checkbox" id="tfo"> 启用 TCP Fast Open</label>
+</div>
+<div class="advanced-title" style="margin-top:20px">自定义参数</div>
+<div class="field">
+<label for="customParams">每行一个参数，格式：参数名=参数值</label>
+<textarea class="control" id="customParams" rows="3" style="resize:vertical" placeholder="例如：clash.doh=true&#10;surge.doh=true"></textarea>
+</div>
+<div class="advanced-bottom">
+<button class="btn secondary" id="parseLink" type="button">解析已有转换链接</button>
+<button class="btn secondary" id="clearAdvanced" type="button">清空进阶选项</button>
+</div>
+</div>
+</div>
+
+<div class="actions">
+<button class="btn primary" id="generate" type="button">生成转换链接</button>
+<button class="btn secondary" id="reset" type="button">重置</button>
+</div>
+<div class="result" id="result" aria-live="polite">
+<div class="resulttop">
+<span>转换链接已生成</span>
+<button class="btn secondary copy" id="copy" type="button">复制链接</button>
+</div>
+<div class="output" id="output"></div>
+<p class="help">Render 免费实例休眠后，首次请求可能需要等待冷启动。生成链接不代表订阅内容已验证成功。</p>
+</div>
+<div class="quota" id="quotaInfo">正在读取每日使用额度…</div>
+<div class="status"><i></i>转换引擎已配置　·　Render Free</div>
+</section>
+<footer>
+ACL4SSR Panel · Community project<br>
+请仅转换你有权使用的订阅，请勿公开分享含个人令牌的链接。
+</footer>
+</main>
+
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="modalbox">
+<h3 id="authTitle">账户登录</h3>
+<p id="authHint">使用邮箱和密码登录。新用户可以先注册账号。</p>
+<div class="modebuttons" id="modeButtons">
+<button class="btn secondary selected" id="authLoginMode" type="button">密码登录</button>
+<button class="btn secondary" id="authRegisterMode" type="button">注册账号</button>
+</div>
+<input class="control" id="authEmail" type="email" autocomplete="email" placeholder="请输入邮箱地址">
+<input class="control" id="authPassword" type="password" autocomplete="current-password" placeholder="请输入密码">
+<input class="control" id="authConfirmPassword" type="password" autocomplete="new-password" placeholder="再次输入密码" style="display:none">
+<div id="authCodeArea" style="display:none">
+<div class="codeRow">
+<input class="control" id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6位邮箱验证码">
+<button class="btn secondary" id="sendAuthCode" type="button">获取验证码</button>
+</div>
+</div>
+<label class="remember" id="rememberArea">
+<input id="rememberLogin" type="checkbox" checked>
+保持登录90天
+</label>
+<div class="modalactions">
+<button class="btn secondary" id="authCancel" type="button">取消</button>
+<button class="btn primary" id="authAction" type="button">登录</button>
+</div>
+<button class="linkbtn" id="authForgot" type="button">忘记密码？</button>
+<button class="linkbtn" id="authLogout" type="button" style="display:none">退出登录</button>
+</div>
+</div>
+
+<div class="accountModal" id="accountModal" role="dialog" aria-modal="true" aria-label="账户设置">
+<div class="accountbox">
+<div class="accounthead">
+<button class="accountclose" id="accountClose" type="button" aria-label="关闭">×</button>
+</div>
+<div class="accountcard">
+<div class="accountmuted">当前登录账户</div>
+<strong id="profileEmail">—</strong>
+<div class="accountmuted" id="profileUsage">今日使用额度 —</div>
+</div>
+<div class="accountsection">默认转换设置</div>
+<label for="defaultTarget">默认客户端</label>
+<select class="control" id="defaultTarget">
+<option value="loon">Loon</option>
+<option value="clash">Clash</option>
+<option value="surge">Surge</option>
+<option value="v2ray">V2Ray</option>
+<option value="mellow">Mellow</option>
+<option value="trojan">Trojan</option>
+<option value="singbox">sing-box</option>
+<option value="surfboard">Surfboard</option>
+<option value="quanx">Quantumult X</option>
+<option value="ss">Shadowsocks</option>
+<option value="ssr">ShadowsocksR</option>
+</select>
+<label for="defaultConfig">默认规则模板</label>
+<select class="control" id="defaultConfig">
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online.ini">ACL4SSR 标准版</option>
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Full.ini">ACL4SSR 完整版</option>
+<option value="https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Mini.ini">ACL4SSR 精简版</option>
+<option value="">不使用自定义模板</option>
+</select>
+<button class="btn primary" id="savePreferences" type="button">保存默认设置</button>
+<div class="accountsection">最近转换记录</div>
+<div class="accountmuted">显示最近 100 条记录</div>
+<div id="historyList"><div class="historyitem">正在加载…</div></div>
+<button class="btn secondary" id="refreshHistory" type="button">刷新记录</button>
+<button class="btn secondary" id="accountLogout" type="button">退出登录</button>
+</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
+<script>
+const $=id=>document.getElementById(id);
+const converter='https://convert.mystnn.ccwu.cc/sub';
+const apiBase=location.origin+'/api';
+let toastTimer;
+let currentUser=null;
+let usageInfo={used:0,limit:5,remaining:5};
+let authMode='login';
+
+const templateDescriptions={
+'https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online.ini':'日常使用推荐，规则较为均衡。',
+'https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Full.ini':'规则覆盖更全面，适合需要更多规则分类的场景。',
+'https://rules.mystnn.ccwu.cc/Clash/config/ACL4SSR_Online_Mini.ini':'规则相对精简，适合希望减少规则内容的场景。',
+'':'不额外加载 ACL4SSR 自定义规则。'
+};
+
+function updateTemplateHelp(){
+const selected=$('config').value;
+$('templateHelp').textContent=templateDescriptions[selected]??'当前模板暂无说明。';
+}
+
+function notify(s){
+$('toast').textContent=s;
+$('toast').classList.add('on');
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>$('toast').classList.remove('on'),2200);
+}
+function setBodyModalState(open){
+document.body.classList.toggle('modal-open',open);
+}
+async function api(path,options={}){
+const response=await fetch(apiBase+path,{
+...options,
+credentials:'same-origin',
+headers:{'content-type':'application/json',...(options.headers||{})}
+});
+const data=await response.json().catch(()=>({error:'服务器响应无法读取'}));
+if(!response.ok)throw new Error(data.error||'请求失败');
+return data;
+}
+function renderAccount(){
+$('accountInfo').textContent='';
+$('authOpen').textContent=currentUser?'账户':'登录 / 注册';
+$('quotaInfo').textContent='今日已使用 '+usageInfo.used+' / '+usageInfo.limit+' 次，剩余 '+usageInfo.remaining+' 次';
+}
+async function refreshAccount(){
+try{
+const data=await api('/auth/me');
+currentUser=data.authenticated?data.user:null;
+usageInfo=data.usage||usageInfo;
+renderAccount();
+}catch(error){
+currentUser=null;
+$('accountInfo').textContent='';
+$('authOpen').textContent='登录 / 注册';
+$('quotaInfo').textContent='额度暂时无法加载，请稍后重试';
+}
+}
+function escapeHTML(value){
+return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+async function loadHistory(){
+const box=$('historyList');
+box.innerHTML='<div class="historyitem">正在加载记录…</div>';
+try{
+const data=await api('/history');
+const items=Array.isArray(data.records)?data.records:[];
+if(!items.length){
+box.innerHTML='<div class="historyitem">暂时没有转换记录。</div>';
+return;
+}
+box.innerHTML=items.slice(0,100).map(item=>{
+const date=escapeHTML(item.created_at||'时间未知');
+const client=escapeHTML(item.client_type||'未知客户端');
+const template=escapeHTML(item.template_id||'未指定模板');
+const status=escapeHTML(item.status||'已记录');
+return '<div class="historyitem"><strong>'+client+'</strong> · '+status+'<div>'+template+'</div><div class="historymeta">'+date+'</div></div>';
+}).join('');
+}catch(error){
+box.innerHTML='<div class="historyitem">记录加载失败：'+escapeHTML(error.message)+'</div>';
+}
+}
+async function loadPersonalCenter(){
+if(!currentUser){
+openAuth();
+return;
+}
+$('profileEmail').textContent=currentUser.email||'—';
+$('profileUsage').textContent='今日已使用 '+usageInfo.used+' / '+usageInfo.limit+' 次，剩余 '+usageInfo.remaining+' 次';
+const target=$('target').value;
+const config=$('config').value;
+$('defaultTarget').value=target;
+$('defaultConfig').value=config;
+try{
+const data=await api('/settings');
+const settings=data.settings||{};
+if(settings.defaultTarget)$('defaultTarget').value=settings.defaultTarget;
+if(settings.defaultConfig!==undefined)$('defaultConfig').value=settings.defaultConfig;
+}catch(error){
+notify('默认设置读取失败：'+error.message);
+}
+$('historyList').innerHTML='<div class="historyitem">正在加载记录…</div>';
+$('accountModal').classList.add('show');
+setBodyModalState(true);
+await loadHistory();
+}
+async function savePreferences(){
+const button=$('savePreferences');
+button.disabled=true;
+try{
+const settings={
+defaultTarget:$('defaultTarget').value,
+defaultConfig:$('defaultConfig').value
+};
+await api('/settings',{
+method:'PUT',
+body:JSON.stringify({settings})
+});
+$('target').value=settings.defaultTarget;
+$('config').value=settings.defaultConfig;
+updateTemplateHelp();
+notify('默认设置已保存');
+}catch(error){
+notify('保存失败：'+error.message);
+}finally{
+button.disabled=false;
+}
+}
+function setAuthMode(mode){
+authMode=mode;
+const loggedIn=!!currentUser;
+$('authTitle').textContent=mode==='login'?'账户登录':mode==='register'?'创建账户':'重设密码';
+$('authHint').textContent=mode==='login'?'使用邮箱和密码登录。新用户可以先注册账号。':mode==='register'?'输入邮箱验证码并设置密码，密码至少10位。':'输入注册邮箱，获取验证码后设置新密码。';
+$('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
+$('authPassword').placeholder=mode==='login'?'请输入密码':'设置新密码（至少10位）';
+$('authConfirmPassword').style.display=mode==='login'?'none':'block';
+$('authConfirmPassword').value='';
+$('authCodeArea').style.display=mode==='login'?'none':'block';
+$('authCode').value='';
+$('sendAuthCode').disabled=false;
+$('sendAuthCode').textContent='获取验证码';
+$('rememberArea').style.display=mode==='login'?'flex':'none';
+$('authForgot').style.display=mode==='login'?'block':'none';
+$('authAction').textContent=mode==='login'?'登录':mode==='register'?'注册并登录':'确认重设密码';
+$('modeButtons').style.display=mode==='reset'?'none':'flex';
+$('authLoginMode').classList.toggle('selected',mode==='login');
+$('authRegisterMode').classList.toggle('selected',mode==='register');
+$('authLogout').style.display=loggedIn?'block':'none';
+$('authEmail').readOnly=loggedIn;
+}
+function openAuth(){
+$('authModal').classList.add('show');
+setBodyModalState(true);
+$('authEmail').value=currentUser?currentUser.email:'';
+$('authPassword').value='';
+$('authConfirmPassword').value='';
+$('authCode').value='';
+$('rememberLogin').checked=true;
+setAuthMode('login');
+}
+function closeAuth(){
+$('authModal').classList.remove('show');
+setBodyModalState($('accountModal').classList.contains('show'));
+}
+function closeAccount(){
+$('accountModal').classList.remove('show');
+setBodyModalState($('authModal').classList.contains('show'));
+}
+async function sendCode(){
+const email=$('authEmail').value.trim();
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+notify('请输入有效的邮箱地址');
+return;
+}
+const button=$('sendAuthCode');
+button.disabled=true;
+button.textContent='发送中…';
+try{
+await api('/auth/send-code',{method:'POST',body:JSON.stringify({email})});
+notify('验证码已发送，请查收邮件');
+button.textContent='已发送';
+}catch(error){
+notify(error.message);
+button.disabled=false;
+button.textContent='获取验证码';
+}
+}
+async function submitAuth(){
+const email=$('authEmail').value.trim();
+const password=$('authPassword').value;
+const code=$('authCode').value.trim();
+const confirm=$('authConfirmPassword').value;
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+notify('请输入有效的邮箱地址');
+return;
+}
+if(authMode==='login'&&!password){
+notify('请输入密码');
+return;
+}
+if(authMode!=='login'){
+if(!/^\d{6}$/.test(code)){
+notify('请输入6位邮箱验证码');
+return;
+}
+if(password.length<10||password.length>128){
+notify('密码长度须为10至128位');
+return;
+}
+if(password!==confirm){
+notify('两次输入的密码不一致');
+return;
+}
+}
+const button=$('authAction');
+button.disabled=true;
+try{
+let data;
+if(authMode==='login'){
+data=await api('/auth/login',{
+method:'POST',
+body:JSON.stringify({email,password,remember:$('rememberLogin').checked})
+});
+}else if(authMode==='register'){
+data=await api('/auth/register',{
+method:'POST',
+body:JSON.stringify({email,code,password})
+});
+}else{
+data=await api('/auth/reset-password',{
+method:'POST',
+body:JSON.stringify({email,code,password})
+});
+}
+if(authMode==='reset'){
+setAuthMode('login');
+$('authPassword').value='';
+$('authCode').value='';
+$('authConfirmPassword').value='';
+notify('密码已重设，请使用新密码登录');
+return;
+}
+currentUser=data.user;
+$('authModal').classList.remove('show');
+setBodyModalState(false);
+await refreshAccount();
+window.scrollTo(0,0);
+notify(authMode==='register'?'注册成功，已自动登录':'登录成功');
+}catch(error){
+notify(error.message);
+}finally{
+button.disabled=false;
+}
+}
+async function logout(){
+try{
+await api('/auth/logout',{method:'POST'});
+currentUser=null;
+closeAccount();
+closeAuth();
+await refreshAccount();
+notify('已退出登录');
+}catch(error){
+notify(error.message);
+}
+}
+
+$('config').addEventListener('change',updateTemplateHelp);
+updateTemplateHelp();
+
+$('authOpen').addEventListener('click',()=>currentUser?loadPersonalCenter():openAuth());
+$('authCancel').addEventListener('click',closeAuth);
+$('accountClose').addEventListener('click',closeAccount);
+$('accountModal').addEventListener('click',event=>{
+if(event.target===$('accountModal'))closeAccount();
+});
+$('authModal').addEventListener('click',event=>{
+if(event.target===$('authModal'))closeAuth();
+});
+$('savePreferences').addEventListener('click',savePreferences);
+$('refreshHistory').addEventListener('click',loadHistory);
+$('authLoginMode').addEventListener('click',()=>setAuthMode('login'));
+$('authRegisterMode').addEventListener('click',()=>setAuthMode('register'));
+$('authForgot').addEventListener('click',()=>setAuthMode('reset'));
+$('sendAuthCode').addEventListener('click',sendCode);
+$('authAction').addEventListener('click',submitAuth);
+$('accountLogout').addEventListener('click',logout);
+$('authLogout').addEventListener('click',logout);
+
+/* 进阶选项展开/收起 */
+$('advancedToggle').addEventListener('click',()=>{
+const opened=$('advancedPanel').classList.toggle('show');
+$('advancedToggle').setAttribute('aria-expanded',String(opened));
+$('advancedToggle').textContent=opened?'－ 进阶模式':'＋ 进阶模式';
+});
+
+/* 清空进阶选项：恢复引擎默认值 */
+$('clearAdvanced').addEventListener('click',()=>{
+['includeRemarks','excludeRemarks','filename','customParams'].forEach(id=>$(id).value='');
+['nodeList','sort','udp','tfo'].forEach(id=>$(id).checked=false);
+$('fdn').checked=true;
+$('insert').checked=true;
+$('emoji').checked=true;
+$('expand').checked=true;
+$('scv').checked=false;
+$('newName').checked=false;
+notify('进阶选项已清空');
+});
+
+/* 解析已有 Subconverter 链接 */
+$('parseLink').addEventListener('click',()=>{
+const raw=prompt('粘贴已有的 Subconverter 转换链接：');
+if(!raw)return;
+try{
+const u=new URL(raw);
+const p=u.searchParams;
+const target=p.get('target');
+if(target&&Array.from($('target').options).some(option=>option.value===target)){
+$('target').value=target;
+}
+$('sub').value=(p.get('url')||'').replace(/\|/g,'\n');
+$('config').value=p.get('config')||'';
+updateTemplateHelp();
+$('includeRemarks').value=p.get('include')||'';
+$('excludeRemarks').value=p.get('exclude')||'';
+$('filename').value=p.get('filename')||'';
+const flags={
+emoji:'emoji',
+list:'nodeList',
+sort:'sort',
+fdn:'fdn',
+expand:'expand',
+udp:'udp',
+tfo:'tfo',
+scv:'scv',
+insert:'insert',
+new_name:'newName'
+};
+for(const [key,id] of Object.entries(flags)){
+if(p.has(key))$(id).checked=p.get(key)==='true';
+}
+const known=new Set(['target','ver','url','config','include','exclude','filename',...Object.keys(flags)]);
+const custom=[];
+for(const [key,value] of p.entries()){
+if(!known.has(key))custom.push(key+'='+value);
+}
+$('customParams').value=custom.join('\n');
+$('advancedPanel').classList.add('show');
+$('advancedToggle').setAttribute('aria-expanded','true');
+$('advancedToggle').textContent='－ 进阶模式';
+notify('已有转换链接解析完成');
+}catch(error){
+notify('链接格式不正确，无法解析');
+}
+});
+
+/* 生成转换链接：保留原有额度检查流程 */
+$('generate').addEventListener('click',async()=>{
+const raw=$('sub').value.trim();
+if(!raw){
+$('sub').focus();
+notify('请先粘贴订阅地址');
+return;
+}
+let u;
+try{
+u=new URL(raw);
+}catch{
+notify('订阅地址格式不正确');
+$('sub').focus();
+return;
+}
+if(!['http:','https:'].includes(u.protocol)){
+notify('订阅地址必须使用 HTTP 或 HTTPS');
+return;
+}
+const button=$('generate');
+button.disabled=true;
+button.textContent='正在检查额度…';
+try{
+const consumed=await api('/usage/consume',{
+method:'POST',
+body:JSON.stringify({
+client_type:$('target').value,
+template_id:$('config').value
+})
+});
+usageInfo=consumed.usage;
+renderAccount();
+}catch(error){
+notify(error.message);
+await refreshAccount();
+button.disabled=false;
+button.textContent='生成转换链接';
+return;
+}
+try{
+const p=new URLSearchParams({
+target:$('target').value,
+url:raw
+});
+const c=$('config').value;
+if(c)p.set('config',c);
+if($('target').value==='surge')p.set('ver','4');
+
+const add=(key,id)=>{
+const value=$(id).value.trim();
+if(value)p.set(key,value);
+};
+add('include','includeRemarks');
+add('exclude','excludeRemarks');
+add('filename','filename');
+
+const flags={
+emoji:'emoji',
+list:'nodeList',
+sort:'sort',
+fdn:'fdn',
+expand:'expand',
+udp:'udp',
+tfo:'tfo',
+scv:'scv',
+insert:'insert',
+new_name:'newName'
+};
+for(const [key,id] of Object.entries(flags)){
+p.set(key,$(id).checked?'true':'false');
+}
+
+/* 自定义参数不覆盖核心参数和 Surge 版本 */
+for(const line of $('customParams').value.split(/\r?\n/)){
+const i=line.indexOf('=');
+if(i>0){
+const key=line.slice(0,i).trim();
+const value=line.slice(i+1).trim();
+if(key&&!['target','url','config','ver'].includes(key)){
+p.set(key,value);
+}
+}
+}
+$('output').textContent=converter+'?'+p.toString();
+$('result').classList.add('show');
+$('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+notify('转换链接已生成');
+}finally{
+button.disabled=false;
+button.textContent='生成转换链接';
+}
+});
+
+$('copy').addEventListener('click',async()=>{
+try{
+if(!navigator.clipboard||!isSecureContext)throw Error();
+await navigator.clipboard.writeText($('output').textContent);
+notify('转换链接已复制');
+}catch{
+const r=document.createRange();
+r.selectNodeContents($('output'));
+const s=getSelection();
+s.removeAllRanges();
+s.addRange(r);
+notify('链接已选中，请长按复制');
+}
+});
+$('reset').addEventListener('click',()=>{
+$('sub').value='';
+$('result').classList.remove('show');
+$('output').textContent='';
+$('sub').focus();
+notify('已重置');
+});
+$('sub').addEventListener('keydown',e=>{
+if(e.key==='Enter')$('generate').click();
+});
+refreshAccount();
+</script>
+</body>
+</html>

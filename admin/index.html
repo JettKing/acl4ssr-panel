@@ -1,0 +1,664 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e9edf4">
+<title>管理控制台 · ACL4SSR</title>
+<style>
+:root{--bg:#e9edf4;--ink:#263247;--muted:#7c8799;--blue:#477fe8;--blue2:#69a0ff;--shadow:9px 9px 22px #cbd1dc,-9px -9px 22px #fff;--inset:inset 5px 5px 10px #cbd1dc,inset -5px -5px 10px #fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;color:inherit}
+button:disabled{opacity:.55;cursor:not-allowed}
+.shell{max-width:1280px;margin:auto;padding:22px}
+main{min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 2px 24px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--blue);margin-bottom:9px}
+h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.04em}
+.top-actions{display:flex;align-items:center;gap:12px}
+.dashboard-btn,.userpill{padding:11px 16px;border-radius:30px;background:var(--bg);box-shadow:var(--shadow);font-size:13px;color:#66748a;white-space:nowrap}
+.dashboard-btn{font-weight:700;transition:.2s}
+.dashboard-btn.active{box-shadow:var(--inset);color:var(--blue)}
+.userpill{cursor:default}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.stat{background:var(--bg);box-shadow:var(--shadow);border-radius:22px;padding:20px;min-height:118px}
+.stat-label{font-size:13px;color:var(--muted);margin-bottom:14px}
+.stat-value{font-size:28px;font-weight:800;letter-spacing:-.04em}
+.columns{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.panel{background:var(--bg);box-shadow:var(--shadow);border-radius:22px;padding:22px;margin-bottom:18px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h2{font-size:17px;margin:0;font-weight:750}
+.muted{color:var(--muted);font-size:13px}
+.pill{font-size:11px;color:#6482b8;background:var(--bg);box-shadow:var(--inset);padding:7px 11px;border-radius:20px;white-space:nowrap}
+
+/* 用户数量徽标 */
+.user-count{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-width:64px;
+ width:auto;
+ padding:9px 14px;
+ text-align:center;
+ font-size:18px;
+ font-weight:800;
+ line-height:1.2;
+ font-variant-numeric:tabular-nums;
+ white-space:nowrap;
+ flex-shrink:0;
+ color:var(--blue);
+}
+
+.service{display:flex;align-items:center;justify-content:space-between;padding:14px 2px;border-bottom:1px solid #d9dee8;gap:12px}
+.service:last-child{border:0}
+.service-name{font-size:14px;font-weight:650}
+.service-state{font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e3a84d;margin-right:7px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick button,.primary{padding:14px 12px;border-radius:15px;background:linear-gradient(135deg,var(--blue2),var(--blue));color:white;font-weight:700;box-shadow:5px 5px 12px #c6cedc,-4px -4px 10px #fff}
+.quick button:active,.primary:active{transform:translateY(1px)}
+.section{display:none}
+.section.active{display:block}
+
+/* 手机端表格横向滚动，固定首列 */
+.table-wrap{overflow:auto;max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+@media(max-width:850px){
+.table-wrap th:first-child,.table-wrap td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.table-wrap th:first-child{z-index:2}
+}
+
+th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #d9dee8;white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.field{width:100%;border:1px solid transparent;outline:0;background:var(--bg);box-shadow:var(--inset);padding:13px 15px;border-radius:13px;color:var(--ink);margin:8px 0 15px;transition:border-color .2s,box-shadow .2s}
+.field:focus{border-color:rgba(71,127,232,.75);box-shadow:var(--inset),0 0 0 2px rgba(71,127,232,.12),0 0 12px rgba(71,127,232,.22)}
+.field-label{font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.secondary{padding:12px 15px;border-radius:13px;background:var(--bg);box-shadow:var(--shadow);font-weight:650}
+.empty{color:var(--muted);font-size:13px;padding:14px 12px}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:var(--bg);box-shadow:var(--inset);font-size:11px;color:#6482b8}
+.status.disabled{color:#c17b65}
+#usersTable .status{font-size:14px;font-weight:600;padding:7px 12px}
+.message{margin-top:12px;min-height:18px;font-size:13px;color:var(--muted);text-align:center}
+.user-email{font-weight:650;color:var(--ink)}
+.user-action{padding:8px 12px;border-radius:10px;background:var(--bg);box-shadow:var(--shadow);font-size:12px;font-weight:700}
+.user-action.enable{color:#31865b}
+.user-action.disable{color:#c17b65}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.form-full{grid-column:1/-1}
+.checkline{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);margin:4px 0 16px}
+.checkline input{width:17px;height:17px;accent-color:var(--blue)}
+@media(max-width:850px){
+.shell{padding:16px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.columns{grid-template-columns:1fr}
+.top{margin-bottom:18px}
+.panel{padding:18px}
+}
+@media(max-width:560px){
+.form-grid{grid-template-columns:1fr}
+.form-full{grid-column:auto}
+}
+@media(max-width:420px){
+h1{font-size:26px}
+.stat{padding:16px;min-height:105px}
+.stat-value{font-size:25px}
+.dashboard-btn,.userpill{font-size:11px;padding:9px 12px}
+.top-actions{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<main>
+  <header class="top">
+    <div>
+      <div class="eyebrow">ACL4SSR PANEL · ADMIN</div>
+      <h1>管理控制台</h1>
+    </div>
+    <div class="top-actions">
+      <button class="dashboard-btn active" data-page="dashboard">仪表盘</button>
+      <div class="userpill">管理员</div>
+    </div>
+  </header>
+
+  <section class="section active" id="dashboard">
+    <div class="grid">
+      <div class="stat">
+        <div class="stat-label">用户总数</div>
+        <div class="stat-value" id="statUsers">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">今日转换</div>
+        <div class="stat-value" id="statToday">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累计转换</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">规则模板</div>
+        <div class="stat-value" id="statTemplates">—</div>
+      </div>
+    </div>
+
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>服务状态</h2>
+          <span class="pill">服务监控</span>
+        </div>
+        <div class="service">
+          <div>
+            <div class="service-name">订阅转换服务</div>
+            <div class="service-state">convert.mystnn.ccwu.cc</div>
+          </div>
+          <span class="service-state"><i class="dot"></i>待检测</span>
+        </div>
+        <div class="service">
+          <div>
+            <div class="service-name">规则文件服务</div>
+            <div class="service-state">rules.mystnn.ccwu.cc</div>
+          </div>
+          <span class="service-state"><i class="dot"></i>待检测</span>
+        </div>
+        <div class="service">
+          <div>
+            <div class="service-name">管理面板</div>
+            <div class="service-state">panel.mystnn.ccwu.cc</div>
+          </div>
+          <span class="service-state"><i class="dot"></i>运行中</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>快捷操作</h2></div>
+        <div class="quick">
+          <button data-go="users">用户管理</button>
+          <button data-go="records">转换记录</button>
+          <button data-go="templates">规则模板</button>
+          <button data-go="settings">系统设置</button>
+        </div>
+      </div>
+    </div>
+    <div class="muted message" id="dashboardMsg">正在读取管理数据...</div>
+  </section>
+
+  <section class="section" id="users">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>用户管理</h2>
+        <div class="actions">
+          <span class="pill user-count" id="userCount">0</span>
+          <button class="secondary" id="refreshUsers">刷新</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>用户</th>
+              <th>注册时间</th>
+              <th>最近登录</th>
+              <th>转换次数</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="usersTable">
+            <tr><td colspan="6" class="empty">正在加载用户数据...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="muted message" id="usersMsg"></div>
+    </div>
+  </section>
+
+  <section class="section" id="records">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>转换记录</h2>
+        <button class="secondary" id="refreshRecords">刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>用户</th>
+              <th>客户端</th>
+              <th>模板 ID</th>
+              <th>状态</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTable">
+            <tr><td colspan="5" class="empty">正在加载转换记录...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="muted message" id="recordsMsg"></div>
+    </div>
+  </section>
+
+  <section class="section" id="templates">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>规则模板</h2>
+        <button class="secondary" id="refreshTemplates">刷新</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模板名称</th>
+              <th>客户端</th>
+              <th>规则地址</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="templatesTable">
+            <tr><td colspan="5" class="empty">正在加载规则模板...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="muted message" id="templatesMsg"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="templateFormTitle">新增规则模板</h2>
+        <span class="pill">模板配置</span>
+      </div>
+      <form id="templateForm">
+        <input type="hidden" id="templateId">
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="templateName">模板名称</label>
+            <input class="field" id="templateName" required maxlength="100" placeholder="例如：ACL4SSR 在线规则">
+          </div>
+          <div>
+            <label class="field-label" for="templateType">客户端类型</label>
+            <select class="field" id="templateType">
+              <option value="clash">Clash</option>
+              <option value="singbox">Sing-box</option>
+              <option value="surge">Surge</option>
+              <option value="loon">Loon</option>
+              <option value="shadowrocket">Shadowrocket</option>
+              <option value="通用">通用</option>
+            </select>
+          </div>
+          <div class="form-full">
+            <label class="field-label" for="templateUrl">规则地址</label>
+            <input class="field" id="templateUrl" type="url" required placeholder="https://example.com/rules.ini">
+          </div>
+        </div>
+        <label class="checkline">
+          <input type="checkbox" id="templateEnabled" checked>
+          启用此规则模板
+        </label>
+        <div class="actions">
+          <button class="primary" type="submit" id="saveTemplate">保存模板</button>
+          <button class="secondary" type="button" id="resetTemplate">清空表单</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="settings">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>系统设置</h2>
+        <button class="secondary" id="refreshSettings">重新读取</button>
+      </div>
+      <form id="settingsForm">
+        <label class="field-label" for="converterUrl">订阅转换服务地址</label>
+        <input class="field" id="converterUrl" type="url" placeholder="https://convert.example.com">
+        <label class="field-label" for="rulesBaseUrl">规则文件服务地址</label>
+        <input class="field" id="rulesBaseUrl" type="url" placeholder="https://rules.example.com">
+        <div class="actions">
+          <button class="primary" type="submit" id="saveSettings">保存设置</button>
+        </div>
+      </form>
+      <div class="muted message" id="settingsMsg"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+const navButtons=[...document.querySelectorAll('[data-page]')];
+
+function showPage(name){
+ document.querySelectorAll('.section').forEach(section=>{
+  section.classList.toggle('active',section.id===name);
+ });
+ navButtons.forEach(button=>{
+  button.classList.toggle('active',button.dataset.page===name);
+ });
+ window.scrollTo(0,0);
+
+ if(name==='dashboard') loadDashboard();
+ if(name==='users') loadUsers();
+ if(name==='records') loadRecords();
+ if(name==='templates') loadTemplates();
+ if(name==='settings') loadSettings();
+}
+
+navButtons.forEach(button=>{
+ button.addEventListener('click',()=>showPage(button.dataset.page));
+});
+
+document.querySelectorAll('[data-go]').forEach(button=>{
+ button.addEventListener('click',()=>showPage(button.dataset.go));
+});
+
+async function api(path,options={}){
+ const response=await fetch('/admin/api/'+path,{
+  credentials:'same-origin',
+  cache:'no-store',
+  ...options,
+  headers:{
+   ...(options.body?{'Content-Type':'application/json'}:{}),
+   ...(options.headers||{})
+  }
+ });
+
+ const data=await response.json().catch(()=>({}));
+
+ if(!response.ok){
+  const error=new Error(data.error||'请求失败（HTTP '+response.status+'）');
+  error.status=response.status;
+  throw error;
+ }
+
+ return data;
+}
+
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[char]));
+}
+
+function formatDate(value){
+ if(!value) return '—';
+ const raw=String(value);
+ const date=new Date(raw.includes('T')?raw:raw.replace(' ','T')+'Z');
+ if(Number.isNaN(date.getTime())) return escapeHTML(raw);
+ return date.toLocaleString('zh-CN',{hour12:false});
+}
+
+function setMessage(id,message,isError=false){
+ const element=document.getElementById(id);
+ if(!element) return;
+ element.textContent=message;
+ element.style.color=isError?'#c17b65':'#7c8799';
+}
+
+async function loadDashboard(){
+ setMessage('dashboardMsg','正在读取管理数据…');
+ try{
+  const data=await api('dashboard');
+  document.getElementById('statUsers').textContent=data.users??0;
+  document.getElementById('statToday').textContent=data.today??0;
+  document.getElementById('statTotal').textContent=data.total??0;
+  document.getElementById('statTemplates').textContent=data.templates??0;
+  setMessage('dashboardMsg','统计数据已更新。');
+ }catch(error){
+  setMessage('dashboardMsg','统计读取失败：'+error.message,true);
+ }
+}
+
+async function loadUsers(){
+ setMessage('usersMsg','正在读取用户数据…');
+ const tbody=document.getElementById('usersTable');
+ const refresh=document.getElementById('refreshUsers');
+ tbody.innerHTML='<tr><td colspan="6" class="empty">正在加载用户数据...</td></tr>';
+ refresh.disabled=true;
+
+ try{
+  const data=await api('users');
+  const users=data.users||[];
+  document.getElementById('userCount').textContent=users.length;
+
+  if(!users.length){
+   tbody.innerHTML='<tr><td colspan="6" class="empty">暂无用户数据</td></tr>';
+   setMessage('usersMsg','');
+   return;
+  }
+
+  tbody.innerHTML=users.map(user=>{
+   const disabled=user.status==='disabled';
+   const action=`
+    <button class="user-action ${disabled?'enable':'disable'}"
+      data-user-id="${escapeHTML(user.id)}"
+      data-next-status="${disabled?'active':'disabled'}">
+      ${disabled?'启用':'禁用'}
+    </button>`;
+
+   return `
+    <tr>
+     <td class="user-email">${escapeHTML(user.email)}</td>
+     <td>${formatDate(user.created_at)}</td>
+     <td>${formatDate(user.last_login_at)}</td>
+     <td>${Number(user.conversion_count)||0}</td>
+     <td><span class="status ${disabled?'disabled':''}">${disabled?'已禁用':'正常'}</span></td>
+     <td>${action}</td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('[data-user-id]').forEach(button=>{
+   button.addEventListener('click',()=>changeUserStatus(button));
+  });
+
+  setMessage('usersMsg','用户数据已更新。');
+ }catch(error){
+  tbody.innerHTML='<tr><td colspan="6" class="empty">加载失败：'+escapeHTML(error.message)+'</td></tr>';
+  setMessage('usersMsg',error.message,true);
+ }finally{
+  refresh.disabled=false;
+ }
+}
+
+async function changeUserStatus(button){
+ const userId=button.dataset.userId;
+ const nextStatus=button.dataset.nextStatus;
+ const action=nextStatus==='disabled'?'禁用':'启用';
+
+ if(!confirm('确定要'+action+'这个用户吗？')) return;
+
+ button.disabled=true;
+ button.textContent='处理中…';
+
+ try{
+  await api('users/'+encodeURIComponent(userId)+'/status',{
+   method:'POST',
+   body:JSON.stringify({status:nextStatus})
+  });
+  setMessage('usersMsg','用户已'+action+'。');
+  await loadUsers();
+ }catch(error){
+  button.disabled=false;
+  button.textContent=nextStatus==='disabled'?'禁用':'启用';
+  setMessage('usersMsg',action+'失败：'+error.message,true);
+ }
+}
+
+async function loadRecords(){
+ setMessage('recordsMsg','正在读取转换记录…');
+ const tbody=document.getElementById('recordsTable');
+ const refresh=document.getElementById('refreshRecords');
+ refresh.disabled=true;
+ tbody.innerHTML='<tr><td colspan="5" class="empty">正在加载转换记录...</td></tr>';
+
+ try{
+  const data=await api('records');
+  const records=data.records||[];
+
+  if(!records.length){
+   tbody.innerHTML='<tr><td colspan="5" class="empty">暂无转换记录</td></tr>';
+   setMessage('recordsMsg','');
+   return;
+  }
+
+  tbody.innerHTML=records.map(record=>`
+   <tr>
+    <td>${escapeHTML(record.email||record.user_id||'未知用户')}</td>
+    <td>${escapeHTML(record.client_type||'—')}</td>
+    <td>${escapeHTML(record.template_id||'—')}</td>
+    <td><span class="status">${escapeHTML(record.status||'—')}</span></td>
+    <td>${formatDate(record.created_at)}</td>
+   </tr>
+  `).join('');
+
+  setMessage('recordsMsg','已加载 '+records.length+' 条记录。');
+ }catch(error){
+  tbody.innerHTML='<tr><td colspan="5" class="empty">加载失败：'+escapeHTML(error.message)+'</td></tr>';
+  setMessage('recordsMsg',error.message,true);
+ }finally{
+  refresh.disabled=false;
+ }
+}
+
+async function loadTemplates(){
+ setMessage('templatesMsg','正在读取规则模板…');
+ const tbody=document.getElementById('templatesTable');
+ const refresh=document.getElementById('refreshTemplates');
+ refresh.disabled=true;
+ tbody.innerHTML='<tr><td colspan="5" class="empty">正在加载规则模板...</td></tr>';
+
+ try{
+  const data=await api('templates');
+  const templates=data.templates||[];
+
+  if(!templates.length){
+   tbody.innerHTML='<tr><td colspan="5" class="empty">暂无规则模板</td></tr>';
+   setMessage('templatesMsg','');
+   return;
+  }
+
+  tbody.innerHTML=templates.map(template=>`
+   <tr>
+    <td>${escapeHTML(template.name)}</td>
+    <td>${escapeHTML(template.client_type||'clash')}</td>
+    <td><a href="${escapeHTML(template.url)}" target="_blank" rel="noopener noreferrer">查看规则</a></td>
+    <td><span class="status ${Number(template.enabled)?'':'disabled'}">${Number(template.enabled)?'已启用':'已停用'}</span></td>
+    <td><button class="user-action" data-edit-template="${escapeHTML(template.id)}">编辑</button></td>
+   </tr>
+  `).join('');
+
+  tbody.querySelectorAll('[data-edit-template]').forEach(button=>{
+   button.addEventListener('click',()=>{
+    const template=templates.find(item=>String(item.id)===button.dataset.editTemplate);
+    if(!template) return;
+    document.getElementById('templateId').value=template.id;
+    document.getElementById('templateName').value=template.name||'';
+    document.getElementById('templateUrl').value=template.url||'';
+    document.getElementById('templateType').value=template.client_type||'clash';
+    document.getElementById('templateEnabled').checked=Number(template.enabled)===1;
+    document.getElementById('templateFormTitle').textContent='编辑规则模板';
+    document.getElementById('saveTemplate').textContent='保存修改';
+    document.getElementById('templateForm').scrollIntoView({behavior:'smooth'});
+   });
+  });
+
+  setMessage('templatesMsg','已加载 '+templates.length+' 个模板。');
+ }catch(error){
+  tbody.innerHTML='<tr><td colspan="5" class="empty">加载失败：'+escapeHTML(error.message)+'</td></tr>';
+  setMessage('templatesMsg',error.message,true);
+ }finally{
+  refresh.disabled=false;
+ }
+}
+
+function resetTemplateForm(){
+ document.getElementById('templateForm').reset();
+ document.getElementById('templateId').value='';
+ document.getElementById('templateEnabled').checked=true;
+ document.getElementById('templateFormTitle').textContent='新增规则模板';
+ document.getElementById('saveTemplate').textContent='保存模板';
+}
+
+document.getElementById('templateForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=document.getElementById('saveTemplate');
+ button.disabled=true;
+
+ const body={
+  id:document.getElementById('templateId').value||undefined,
+  name:document.getElementById('templateName').value.trim(),
+  url:document.getElementById('templateUrl').value.trim(),
+  client_type:document.getElementById('templateType').value,
+  enabled:document.getElementById('templateEnabled').checked
+ };
+
+ try{
+  await api('templates',{method:'POST',body:JSON.stringify(body)});
+  setMessage('templatesMsg','模板保存成功。');
+  resetTemplateForm();
+  await loadTemplates();
+  await loadDashboard();
+ }catch(error){
+  setMessage('templatesMsg','保存失败：'+error.message,true);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+document.getElementById('resetTemplate').addEventListener('click',resetTemplateForm);
+
+async function loadSettings(){
+ const refresh=document.getElementById('refreshSettings');
+ refresh.disabled=true;
+ setMessage('settingsMsg','正在读取系统设置…');
+
+ try{
+  const data=await api('settings');
+  document.getElementById('converterUrl').value=data.converter_url||'';
+  document.getElementById('rulesBaseUrl').value=data.rules_base_url||'';
+  setMessage('settingsMsg','系统设置已读取。');
+ }catch(error){
+  setMessage('settingsMsg','读取失败：'+error.message,true);
+ }finally{
+  refresh.disabled=false;
+ }
+}
+
+document.getElementById('settingsForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=document.getElementById('saveSettings');
+ button.disabled=true;
+
+ const body={
+  converter_url:document.getElementById('converterUrl').value.trim(),
+  rules_base_url:document.getElementById('rulesBaseUrl').value.trim()
+ };
+
+ try{
+  await api('settings',{method:'PUT',body:JSON.stringify(body)});
+  setMessage('settingsMsg','系统设置保存成功。');
+ }catch(error){
+  setMessage('settingsMsg','保存失败：'+error.message,true);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+document.getElementById('refreshUsers').addEventListener('click',loadUsers);
+document.getElementById('refreshRecords').addEventListener('click',loadRecords);
+document.getElementById('refreshTemplates').addEventListener('click',loadTemplates);
+document.getElementById('refreshSettings').addEventListener('click',loadSettings);
+
+loadDashboard();
+</script>
+</body>
+</html>

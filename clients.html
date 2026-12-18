@@ -1,0 +1,831 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e9edf4">
+<meta name="color-scheme" content="light">
+<title>代理客户端 · ACL4SSR Panel</title>
+
+<style>
+:root {
+  --bg: #e9edf4;
+  --surface: #e9edf4;
+  --primary: #557fe8;
+  --primary-dark: #426bd0;
+  --primary-soft: #dce6fb;
+  --text: #303b4d;
+  --text-secondary: #657186;
+  --muted: #8994a5;
+  --shadow:
+    7px 7px 14px #c8ced8,
+    -7px -7px 14px #ffffff;
+  --shadow-small:
+    4px 4px 9px #c8ced8,
+    -4px -4px 9px #ffffff;
+  --shadow-inset:
+    inset 4px 4px 8px #c8ced8,
+    inset -4px -4px 8px #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0 15px 36px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, a { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+.page {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* 顶部 */
+
+.top-bar {
+  width: 100%;
+  padding: 25px 0 0;
+  margin: 0 0 19px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+
+/* 订阅转换按钮 */
+
+.convert-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.convert-button {
+  min-width: 132px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #648cf0, #4770d7);
+  box-shadow:
+    6px 6px 13px #c8ced8,
+    -5px -5px 12px #ffffff;
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 780;
+  transition: transform .2s ease, filter .2s ease;
+}
+
+.convert-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+}
+
+.convert-button:active {
+  transform: scale(.97);
+}
+
+.convert-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.convert-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 分类导航 */
+
+.nav {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto 22px;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow-inset);
+}
+
+.nav button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 5px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease,
+    box-shadow .2s ease, transform .2s ease;
+}
+
+.nav button.active {
+  background: linear-gradient(145deg, #f5f8ff, #e1e9f7);
+  color: var(--primary);
+  box-shadow:
+    3px 3px 8px #c8ced8,
+    -3px -3px 8px #ffffff;
+}
+
+.nav button:active { transform: scale(.97); }
+
+.nav button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* 分类内容 */
+
+.category { display: none; }
+
+.category.active {
+  display: block;
+  animation: fadeIn .22s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 客户端网格 */
+
+.client-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.client-card {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.65);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+/* 卡片主体 */
+
+.client-main {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.client-main:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+
+/* 应用图标 */
+
+.app-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 14px;
+  color: var(--icon-color);
+  background: var(--icon-bg);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  box-shadow: var(--shadow-small);
+}
+
+.client-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.client-name {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 780;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-platform {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 展开箭头 */
+
+.expand-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--shadow-small);
+  transition: transform .22s ease, color .22s ease, box-shadow .22s ease;
+}
+
+.expand-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.client-card.open .expand-icon {
+  transform: rotate(180deg);
+  color: var(--primary-dark);
+  box-shadow: var(--shadow-inset);
+}
+
+/* 展开内容 */
+
+.client-details {
+  display: none;
+  padding: 0 14px 13px;
+}
+
+.client-card.open .client-details {
+  display: block;
+  animation: fadeIn .2s ease;
+}
+
+.detail-divider {
+  height: 1px;
+  margin: 0 0 11px;
+  background: rgba(137,148,165,.25);
+}
+
+.detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.detail-link {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-small);
+  color: var(--primary-dark);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 750;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.detail-link:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.detail-link:active { transform: scale(.97); }
+
+.detail-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.detail-link.disabled {
+  color: var(--muted);
+  cursor: default;
+  box-shadow: none;
+  background: rgba(200,206,216,.2);
+}
+
+.detail-link.disabled svg { opacity: .65; }
+
+.detail-link svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+/* 小屏手机 */
+
+@media (max-width: 380px) {
+  body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .top-bar {
+    padding-top: 23px;
+    margin-bottom: 18px;
+    gap: 8px;
+  }
+
+  .header h1 {
+    font-size: 23px;
+    letter-spacing: -.5px;
+  }
+
+  .convert-button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 11px;
+    gap: 6px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+
+  .convert-button svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .nav { margin-bottom: 21px; }
+
+  .nav button {
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .client-grid { gap: 9px; }
+
+  .client-main { padding: 11px 12px; }
+
+  .app-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+}
+
+/* 平板 */
+
+@media (min-width: 641px) {
+  body { padding: 34px 24px 55px; }
+
+  .top-bar {
+    padding-top: 12px;
+    margin-bottom: 24px;
+  }
+
+  .header h1 { font-size: 30px; }
+
+  .convert-button {
+    min-width: 150px;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .nav {
+    margin-bottom: 30px;
+    max-width: 500px;
+  }
+
+  .nav button {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .client-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .client-main { padding: 13px 14px; }
+
+  .app-icon {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .client-name { font-size: 15px; }
+  .client-platform { font-size: 12px; }
+}
+
+/* 桌面端 */
+
+@media (min-width: 1024px) {
+  body { padding: 42px 30px 65px; }
+
+  .top-bar { margin-bottom: 27px; }
+
+  .header h1 { font-size: 32px; }
+
+  .nav { margin-bottom: 34px; }
+
+  .client-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+  }
+
+  .client-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      9px 10px 19px #c8ced8,
+      -8px -8px 18px #ffffff;
+  }
+
+  .client-main { padding: 14px; }
+
+  .app-icon {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+}
+
+/* 超宽桌面 */
+
+@media (min-width: 1400px) {
+  .page { max-width: 1120px; }
+  .client-grid { gap: 19px; }
+  .client-main { padding: 15px; }
+}
+
+/* 减少动态效果 */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<main class="page">
+
+  <div class="top-bar">
+    <header class="header">
+      <h1>代理客户端</h1>
+    </header>
+
+    <div class="convert-wrap">
+      <a
+        class="convert-button"
+        href="https://panel.mystnn.ccwu.cc"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="打开订阅转换服务"
+      >
+        <svg viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M20 7v5h-5"/>
+          <path d="M4 17v-5h5"/>
+          <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12"/>
+          <path d="M4 12l2.8 5a7 7 0 0 0 11.6-2"/>
+        </svg>
+        订阅转换
+      </a>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="平台分类">
+    <button class="active" data-target="ios">iOS</button>
+    <button data-target="android">Android</button>
+    <button data-target="desktop">Desktop</button>
+  </nav>
+
+  <section class="category active" id="ios">
+    <div class="client-grid" id="ios-grid"></div>
+  </section>
+
+  <section class="category" id="android">
+    <div class="client-grid" id="android-grid"></div>
+  </section>
+
+  <section class="category" id="desktop">
+    <div class="client-grid" id="desktop-grid"></div>
+  </section>
+
+</main>
+
+<script>
+/* 客户端数据 */
+
+const clients = {
+  ios: [
+    {name:"Loon",official:"https://apps.apple.com/app/id1373567447",project:null},
+    {name:"Stash",official:"https://apps.apple.com/app/id1596063349",project:null},
+    {name:"Egern",official:"https://apps.apple.com/app/id1616105820",project:null},
+    {name:"Karing",official:"https://apps.apple.com/us/app/karing/id6472431552",project:"https://github.com/KaringX/karing"},
+    {name:"Pharos",official:"https://apps.apple.com/us/app/pharos-pro/id1456610173",project:null},
+    {name:"Surge",official:"https://apps.apple.com/app/id1442620678",project:null},
+    {name:"V2Box",official:"https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690",project:null},
+    {name:"Potatso",official:"https://apps.apple.com/us/app/potatso/id1239860606",project:null},
+    {name:"Shadowrocket",official:"https://apps.apple.com/app/id932747118",project:null},
+    {name:"Quantumult X",official:"https://apps.apple.com/app/id1443988620",project:null},
+    {name:"sing-box",official:"https://sing-box.sagernet.org/clients/apple/",project:"https://github.com/SagerNet/sing-box"},
+    {name:"Clash Mi",official:"https://apps.apple.com/us/app/clash-mi/id6744321968",project:"https://github.com/KaringX/clashmi"},
+    {name:"Clash Plus",official:"https://clashplus.io/",project:null},
+    {name:"Hiddify",official:"https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532",project:"https://github.com/hiddify/hiddify-app"}
+  ],
+
+  android: [
+    {name:"Husi",official:null,project:"https://github.com/xchacha20-poly1305/husi"},
+    {name:"Exclave",official:null,project:"https://github.com/ExclaveNetwork/Exclave"},
+    {name:"Karing",official:"https://karing.app/",project:"https://github.com/KaringX/karing"},
+    {name:"NekoBox",official:"https://matsuridayo.github.io/",project:"https://github.com/MatsuriDayo/NekoBoxForAndroid"},
+    {name:"v2rayNG",official:"https://v2rayng.org/",project:"https://github.com/2dust/v2rayNG"},
+    {name:"Surfboard",official:"https://getsurfboard.org/",project:"https://github.com/getsurfboard/surfboard"},
+    {name:"FlClash",official:"https://concord-net.github.io/FlClash/",project:"https://github.com/concord-net/FlClash"},
+    {name:"Hiddify",official:"https://hiddify.com/",project:"https://github.com/hiddify/hiddify-app"},
+    {name:"Clash Mi",official:"https://clashmi.app/",project:"https://github.com/KaringX/clashmi"},
+    {name:"Clash Plus",official:"https://clashplus.io/",project:null},
+    {name:"sing-box for Android",official:"https://sing-box.sagernet.org/clients/android/",project:"https://github.com/SagerNet/sing-box-for-android"},
+    {name:"Clash Meta for Android",official:"https://clashmetaforandroid.org/",project:"https://github.com/MetaCubeX/ClashMetaForAndroid"}
+  ],
+
+  desktop: [
+    {name:"ClashFX",official:"https://clashfx.com",project:"https://github.com/Clash-FX/ClashFX"},
+    {name:"Sparkle",official:"https://getsparkle.org/",project:"https://github.com/xishang0128/sparkle"},
+    {name:"Clash N",official:"https://getclashn.org/",project:"https://github.com/2dust/clashN"},
+    {name:"ClashMac",official:"https://clashmac.app/",project:"https://github.com/666OS/ClashMac"},
+    {name:"Clash Mi",official:"https://clashmi.app/",project:"https://github.com/KaringX/clashmi"},
+    {name:"ClashX Meta",official:"https://clashxmeta.org/",project:"https://github.com/MetaCubeX/ClashX.Meta"},
+    {name:"Clash Party",official:"https://clash.party/",project:"https://github.com/mihomo-party-org/clash-party"},
+    {name:"Clash Plus",official:"https://clashplus.io/",project:null},
+    {name:"FlClash",official:"https://concord-net.github.io/FlClash/",project:"https://github.com/concord-net/FlClash"},
+    {name:"v2rayN",official:"https://v2rayn.org/",project:"https://github.com/2dust/v2rayN"},
+    {name:"Clash Verge Rev",official:"https://www.clashverge.dev/",project:"https://github.com/clash-verge-rev/clash-verge-rev"},
+    {name:"Clash Nyanpasu",official:"https://nyanpasu.org/",project:"https://github.com/libnyanpasu/clash-nyanpasu"},
+    {name:"Hiddify",official:"https://hiddify.com/",project:"https://github.com/hiddify/hiddify-app"},
+    {name:"Karing",official:"https://karing.app/",project:"https://github.com/KaringX/karing"},
+    {name:"Throne",official:"https://getthrone.org/",project:"https://github.com/throneproj/Throne"},
+    {name:"sing-box",official:"https://sing-box.sagernet.org/",project:"https://github.com/SagerNet/sing-box"},
+    {name:"GUI.for.Clash",official:"https://gui-for-cores.github.io",project:"https://github.com/GUI-for-Cores/GUI.for.SingBox"}
+  ]
+};
+
+/* 图标配色 */
+
+const palettes = [
+  ["#557fe8","#dce6fb"],
+  ["#5275b8","#dfe9fa"],
+  ["#397f91","#dceef1"],
+  ["#6c6bc0","#e7e5fa"],
+  ["#3b8c82","#dcefea"],
+  ["#527ea8","#ddeaF5"],
+  ["#5574b7","#e1e8f8"],
+  ["#497fad","#dceaf6"]
+];
+
+/* 名称缩写 */
+
+function initials(name) {
+  const clean = name.replace(/[^a-zA-Z0-9]/g, "");
+  return clean.slice(0, 2).toUpperCase() || name.slice(0, 1);
+}
+
+/* 排序：保持原有逻辑 */
+
+function sortClients(list) {
+  return [...list].sort((a, b) => {
+    const aLength = [...a.name].length;
+    const bLength = [...b.name].length;
+
+    if (aLength !== bLength) {
+      return aLength - bLength;
+    }
+
+    return a.name.localeCompare(b.name, "en");
+  });
+}
+
+/* 外链图标 */
+
+function externalIcon() {
+  return `
+    <svg viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true">
+      <path d="M14 3h7v7"/>
+      <path d="M10 14 21 3"/>
+      <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>
+    </svg>
+  `;
+}
+
+/* 生成链接 */
+
+function makeLink(url, label) {
+  if (!url) {
+    return `
+      <span class="detail-link disabled" aria-disabled="true">
+        ${label}
+        ${externalIcon()}
+      </span>
+    `;
+  }
+
+  return `
+    <a class="detail-link"
+       href="${url}"
+       target="_blank"
+       rel="noopener noreferrer">
+      ${label}
+      ${externalIcon()}
+    </a>
+  `;
+}
+
+/* 平台标签 */
+
+function platformLabel(platform) {
+  return {
+    ios: "iOS",
+    android: "Android",
+    desktop: "Desktop"
+  }[platform];
+}
+
+/* 渲染客户端 */
+
+function renderClients(platform) {
+  const grid = document.getElementById(`${platform}-grid`);
+  const list = sortClients(clients[platform]);
+
+  grid.innerHTML = list.map((client, index) => {
+    const palette = palettes[index % palettes.length];
+
+    return `
+      <article class="client-card">
+        <button class="client-main"
+                type="button"
+                aria-expanded="false">
+
+          <span class="app-icon"
+                style="
+                  --icon-color:${palette[0]};
+                  --icon-bg:${palette[1]};
+                ">
+            ${initials(client.name)}
+          </span>
+
+          <span class="client-info">
+            <span class="client-name">${client.name}</span>
+            <span class="client-platform">
+              ${platformLabel(platform)}
+            </span>
+          </span>
+
+          <span class="expand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </span>
+        </button>
+
+        <div class="client-details">
+          <div class="detail-divider"></div>
+          <div class="detail-links">
+            ${makeLink(client.official, "官方网站")}
+            ${makeLink(client.project, "项目地址")}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  grid.querySelectorAll(".client-main").forEach(button => {
+    button.addEventListener("click", () => {
+      const card = button.closest(".client-card");
+      const isOpen = card.classList.contains("open");
+
+      card.classList.toggle("open", !isOpen);
+      button.setAttribute("aria-expanded", String(!isOpen));
+    });
+  });
+}
+
+/* 分类切换 */
+
+document.querySelectorAll(".nav button").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = button.dataset.target;
+
+    document.querySelectorAll(".nav button").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    document.querySelectorAll(".category").forEach(section => {
+      section.classList.toggle("active", section.id === target);
+    });
+  });
+});
+
+/* 初始化 */
+
+renderClients("ios");
+renderClients("android");
+renderClients("desktop");
+
+/* 数量校验 */
+
+console.assert(clients.ios.length === 14, "iOS 数量错误");
+console.assert(clients.android.length === 12, "Android 数量错误");
+console.assert(clients.desktop.length === 17, "Desktop 数量错误");
+
+console.assert(
+  clients.ios.length +
+  clients.android.length +
+  clients.desktop.length === 43,
+  "客户端总数错误"
+);
+</script>
+</body>
+</html>
